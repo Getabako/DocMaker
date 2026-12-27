@@ -36,10 +36,11 @@
 <main>
   <div id="license-banner" class="license-banner hidden"></div>
   <div id="activate-panel" class="activate-panel hidden">
-    <p class="activate-lead">アシュラ会員の方はメールアドレスで認証できます。認証するとチラシ・説明資料（スライド）の画像生成が使えます。</p>
+    <p class="activate-lead">会員専用です。作ったものは、そのまま残っています</p>
     <div class="activate-row">
-      <input type="email" id="activate-email" placeholder="会員登録のメールアドレス" autocomplete="email">
+      <input type="email" id="activate-email" placeholder="会員のメールアドレス" autocomplete="email">
       <button type="button" id="activate-btn">認証</button>
+      <a id="activate-join" class="activate-join" href="https://service.if-juku.net/Ashura" target="_blank" rel="noopener">会員に戻る</a>
     </div>
     <p id="activate-msg" class="activate-msg hidden"></p>
   </div>
@@ -51,8 +52,8 @@
       <h2>1. 何を作りますか</h2>
       <div class="kind-grid" id="kind-grid">
         <button type="button" class="kind active" data-kind="proposal"><svg class="ic big"><use href="#i-doc"/></svg><span class="kn">企画書・提案書</span><span class="kd">A4 縦の文書。HTML / CSS / Markdown / PDF</span></button>
-        <button type="button" class="kind" data-kind="flyer"><svg class="ic big"><use href="#i-flyer"/></svg><span class="kn">チラシ<span class="member-tag">会員</span></span><span class="kd">A4 1 枚のビジュアル。PNG / PDF</span></button>
-        <button type="button" class="kind" data-kind="slides"><svg class="ic big"><use href="#i-slides"/></svg><span class="kn">説明資料<span class="member-tag">会員</span></span><span class="kd">16:9 スライド。PNG / PDF / スピーカーノート</span></button>
+        <button type="button" class="kind" data-kind="flyer"><svg class="ic big"><use href="#i-flyer"/></svg><span class="kn">チラシ</span><span class="kd">A4 1 枚のビジュアル。PNG / PDF</span></button>
+        <button type="button" class="kind" data-kind="slides"><svg class="ic big"><use href="#i-slides"/></svg><span class="kn">説明資料</span><span class="kd">16:9 スライド。PNG / PDF / スピーカーノート</span></button>
         <button type="button" class="kind" data-kind="sheet"><svg class="ic big"><use href="#i-sheet"/></svg><span class="kn">一覧表・シート</span><span class="kd">Excel / CSV / A4 横 PDF</span></button>
       </div>
     </section>
@@ -248,7 +249,6 @@
 </main>
 
 <footer class="site-footer">
-  <p id="free-credit" class="free-credit hidden"></p>
   <p>資料メーカー — 生成は codex CLI（ChatGPT サブスク）、PDF 化は手元のブラウザ。データはこのパソコンの中だけに保存されます。</p>
 </footer>
 

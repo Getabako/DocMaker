@@ -81,10 +81,6 @@ main { max-width: 960px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
 .note { font-size: 0.9rem; color: var(--muted); }
 .req { display: inline-block; font-size: 0.75rem; background: var(--red); color: #fff; padding: 0 0.5em; border-radius: 3px; margin-left: 0.3em; letter-spacing: 0.1em; }
 
-.member-tag {
-  display: inline-block; margin-left: 0.5rem; padding: 0 0.6em; border-radius: 999px;
-  font-size: 0.75rem; letter-spacing: 0.08em; background: var(--gold-pale); color: #7c6420; border: 1px solid #d9c48a; vertical-align: 0.2em; font-weight: normal;
-}
 .warning-box {
   background: var(--red-pale); border: 1px solid #dcb3b1; border-radius: 10px;
   padding: 0.8rem 1.1rem; font-size: 0.95rem; margin-top: 1.2rem;
@@ -203,16 +199,20 @@ button.small { font-size: 0.88rem; padding: 0.3rem 0.8rem; }
 .license-banner.lic-free { background: var(--gold-pale); color: #5e4a15; border: 1px solid #e0cf9c; }
 .license-banner.lic-full { background: var(--green-pale); color: var(--green); border: 1px solid #b9d6c3; }
 .activate-panel { margin-top: 0.8rem; padding: 1rem 1.2rem; border: 1px dashed #d9c48a; border-radius: 10px; background: #fffdf6; }
-.activate-lead { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.activate-lead { margin: 0 0 0.6rem; font-size: 1.05rem; font-weight: 700; line-height: 1.8; letter-spacing: 0.03em; }
 .activate-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .activate-row input { flex: 1 1 16rem; }
 .activate-row button { font-family: inherit; font-size: 1rem; padding: 0.6rem 1.4rem; border-radius: 8px; border: none; background: var(--indigo); color: #fff; cursor: pointer; letter-spacing: 0.1em; }
+.activate-join {
+  display: inline-flex; align-items: center; font-size: 1rem; padding: 0.6rem 1.4rem; border-radius: 8px; border: 1px solid var(--indigo);
+  background: #fff; color: var(--indigo); text-decoration: none; letter-spacing: 0.1em; box-shadow: 0 2px 0 #d9c48a;
+}
+.activate-join:active { transform: translateY(2px); box-shadow: none; }
 .activate-msg { margin: 0.5rem 0 0; font-size: 0.92rem; }
 .activate-msg.ok { color: var(--green); }
 .activate-msg.ng { color: var(--red); }
 
 .site-footer { text-align: center; padding: 1.5rem 1rem 2.5rem; font-size: 0.85rem; color: var(--muted); }
-.free-credit { color: #7c6420; }
 
 /* 環境チェック */
 .env-row { display: flex; gap: 0.8rem; align-items: baseline; padding: 0.4rem 0; border-bottom: 1px dashed var(--line); }

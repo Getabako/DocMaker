@@ -8,7 +8,10 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function api(url, opts) { return fetch(url, opts).then(function (r) { return r.json(); }); }
+  function api(url, opts) {
+    return fetch(url, opts).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.locked) showLocked(d.error); return d; }); // 会員でないときに作る操作をして断られた
+  }
   function postJSON(url, body, method) {
     return api(url, { method: method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   }
@@ -20,22 +23,28 @@
   }
 
   // ---------- ライセンス ----------
-  var license = { mode: 'free', message: 'ライセンス確認中……', freeCredit: '', memberOnly: ['flyer', 'slides'] };
+  var license = { mode: 'free', message: '', joinUrl: ASHURA_URL };
   function isFree() { return license.mode !== 'full'; }
   function renderLicense() {
     var b = $('license-banner');
     b.textContent = license.message;
-    b.className = 'license-banner ' + (isFree() ? 'lic-free' : 'lic-full');
+    // 会員のときは判定メッセージを、会員でないときは「会員専用」の案内（メール認証・会員に戻る）を上に出す
+    b.className = 'license-banner ' + (isFree() ? 'hidden' : 'lic-full');
     $('activate-panel').classList.toggle('hidden', !isFree());
-    var credit = $('free-credit');
-    credit.classList.toggle('hidden', !isFree());
-    credit.textContent = license.freeCredit || ('アシュラ 資料メーカー フリー版 - ' + ASHURA_URL);
-    document.querySelectorAll('.member-tag').forEach(function (t) { t.classList.toggle('hidden', !isFree()); });
+    $('activate-join').href = license.joinUrl || ASHURA_URL;
+  }
+  // 会員でないときに作る操作をしようとして断られたら、上の案内へ戻して断りの文を出す
+  function showLocked(text) {
+    var m = $('activate-msg');
+    m.textContent = text || license.message || '会員専用です。続きを作るには会員に戻ってください。';
+    m.className = 'activate-msg ng';
+    $('activate-panel').classList.remove('hidden');
+    $('activate-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   api('/api/license').then(function (j) {
-    license = { mode: j.mode || 'free', message: j.message || '', freeCredit: j.freeCredit || '', memberOnly: j.memberOnly || license.memberOnly };
+    license = { mode: j.mode || 'free', message: j.message || '', joinUrl: j.joinUrl || ASHURA_URL };
   }).catch(function () {
-    license.message = 'ライセンス判定に接続できないため、フリー版（企画書と一覧表）で動作します。';
+    license.message = '会員の確認ができませんでした。画面を開き直してください。';
   }).then(renderLicense);
 
   (function setupActivate() {
@@ -48,7 +57,7 @@
       postJSON('/api/activate', { email: email }).then(function (d) {
         if (d && d.activated) {
           showMsg(d.message, true);
-          return api('/api/license').then(function (j) { license = { mode: j.mode, message: j.message, freeCredit: j.freeCredit || '', memberOnly: j.memberOnly || [] }; renderLicense(); });
+          return api('/api/license').then(function (j) { license = { mode: j.mode, message: j.message, joinUrl: j.joinUrl || ASHURA_URL }; renderLicense(); });
         }
         showMsg((d && d.message) || '認証に失敗しました。', false);
       }).catch(function () { showMsg('認証サーバに接続できませんでした。', false); })
@@ -150,10 +159,10 @@
   $('btn-submit').addEventListener('click', function () {
     var brief = collectBrief();
     if (!brief.memo && !brief.purpose) { alert('内容メモを入れてください。'); return; }
-    if (isFree() && license.memberOnly.indexOf(kind) >= 0) { alert((meta.kinds[kind] || 'この種類') + 'はアシュラ会員限定です。画面上部のメール認証欄で認証してください。'); return; }
     var btn = $('btn-submit');
     btn.disabled = true;
     postJSON('/api/create', { kind: kind, brief: brief }).then(function (d) {
+      if (d.locked) return; // 上の「会員専用」の案内に断りの文を出してある
       if (d.error) { alert(d.error); return; }
       $('submit-note').textContent = '受け付けました。下の「処理状況」で進み具合が見えます。完成したら「作った資料」タブに並びます。';
       pollJobs();

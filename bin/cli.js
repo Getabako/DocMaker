@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
 
-const { resolveLicense, activateByEmail, FREE_CREDIT } = require('../lib/ashura/license.js');
+const { resolveLicense, activateByEmail, LOCK_MESSAGE, JOIN_URL } = require('../lib/ashura/license.js');
 const configMod = require('../lib/doc/config.js');
 const store = require('../lib/doc/store.js');
 const pipeline = require('../lib/doc/pipeline.js');
@@ -29,7 +29,7 @@ const START_PORT = parseInt(process.env.PORT || '4591', 10);
 let licensePromise = null;
 // 判定は license.js が覚えて裏で確かめ直す（2026-11-11）。起動時の判定を持ち続けず、毎回そこに聞く
 function getLicense() {
-  licensePromise = resolveLicense().then((l) => Object.assign(l, { freeCredit: FREE_CREDIT })).catch(() => ({ mode: 'free', message: 'ライセンス判定に失敗したためフリー版で動作します。', freeCredit: FREE_CREDIT }));;
+  licensePromise = resolveLicense().catch(() => ({ mode: 'free', message: LOCK_MESSAGE }));
   return licensePromise;
 }
 
@@ -45,6 +45,10 @@ function readBody(req, limit) {
     req.on('end', () => resolve(body));
     req.on('error', () => resolve(body));
   });
+}
+// 会員でないときの断り（全奥義共通の形）
+function sendLocked(res) {
+  sendJSON(res, { error: LOCK_MESSAGE, needMember: true, locked: true }, 403);
 }
 function parseJSONSafe(s, fallback) { try { return JSON.parse(s || ''); } catch { return fallback; } }
 function openPath(p) {
@@ -65,7 +69,7 @@ async function handleActivate(req, res) {
   }
 }
 function handleLicense(req, res) {
-  getLicense().then((lic) => sendJSON(res, { mode: lic.mode, message: lic.message, freeCredit: FREE_CREDIT, memberOnly: [...pipeline.MEMBER_ONLY] }));
+  getLicense().then((lic) => sendJSON(res, { mode: lic.mode, message: lic.message, joinUrl: JOIN_URL }));
 }
 async function handleConfigGet(req, res) {
   const cfg = configMod.loadConfig();
@@ -179,6 +183,16 @@ const server = http.createServer((req, res) => {
 
     if (seg[0] === 'api') {
       const a = seg[1];
+      // 会員でないときは、作る・変える・書き出す操作を受けない。通すのは 見る・保存する（GET）、消す、フォルダを開く、会員認証 だけ
+      const openOp = m === 'GET' || m === 'DELETE' || a === 'activate' || a === 'open-data-dir' || seg[3] === 'open';
+      if (!openOp && !req.memberChecked) {
+        req.memberChecked = true;
+        getLicense().then((lic) => {
+          if (lic.mode !== 'full') { req.resume(); return sendLocked(res); }
+          server.emit('request', req, res);
+        });
+        return;
+      }
       if (m === 'GET' && a === 'license') return handleLicense(req, res);
       if (m === 'POST' && a === 'activate') return handleActivate(req, res);
       if (m === 'GET' && a === 'config') return handleConfigGet(req, res);
@@ -233,13 +247,19 @@ function listen(port, triesLeft) {
 }
 
 // --- コマンドライン: make / pdf ---
+// 作る・書き出すコマンドは会員だけ（会員でなければ断りの文を出して終了コード 1）
+async function requireMemberCli() {
+  const lic = await getLicense();
+  if (lic.mode !== 'full') { console.error(LOCK_MESSAGE); process.exit(1); }
+  return lic;
+}
 async function cliMake(briefPath) {
   const cfg = configMod.loadConfig();
   fs.mkdirSync(cfg.dataDir, { recursive: true });
   const spec = JSON.parse(fs.readFileSync(briefPath, 'utf8'));
   const kind = spec.kind;
   const brief = spec.brief || spec;
-  const lic = await getLicense();
+  const lic = await requireMemberCli();
   const { project, job } = pipeline.submit(cfg, lic, kind, brief);
   console.log(`[docmaker] ${project.kindLabel} を生成します: ${project.id}`);
   const timer = setInterval(() => { process.stdout.write(`\r[docmaker] ${job.stageLabel} ${job.progress}% ${job.detail ? '- ' + job.detail.slice(0, 60) : ''}   `); }, 2000);
@@ -253,6 +273,7 @@ async function cliMake(briefPath) {
   process.exit(0);
 }
 async function cliPdf(id) {
+  await requireMemberCli();
   const cfg = configMod.loadConfig();
   const p = store.getProject(cfg.dataDir, id);
   if (!p) { console.error('案件が見つかりません: ' + id); process.exit(1); }
